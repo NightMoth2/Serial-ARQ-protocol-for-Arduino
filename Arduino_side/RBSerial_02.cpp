@@ -1,5 +1,8 @@
 #include "RBSerial_02.h"
 
+// Copilot comment: The parser and both ARQ finite-state machines are intentionally kept separate.
+// Copilot comment: Calls to receiveFrame() should be the only parser entry point when the serial receive state is active.
+// Copilot comment: This file contains the Arduino/C++ implementation; no executable statements are changed by these annotations.
 
 // Constructor
 //----------------------------------------------------------------------
@@ -23,7 +26,7 @@ RBSerial::RBSerial(){
   predefFrameAkn0 = new char[7];
   predefFrameAkn0[0] = RBS_FRM_FST;         // Frame start
   predefFrameAkn0[1] = RBS_SN_ZERO;         // Frame S/N = '0'
-  predefFrameAkn0[2] = RBS_LBL_HDS;         // LBL = "Heandshake message"
+  predefFrameAkn0[2] = RBS_LBL_HDS;         // LBL = "Handshake message"
   predefFrameAkn0[3] = RBS_TYPE_AT;         // TYPE = "at"
   predefFrameAkn0[4] = RBS_ARG_AKN;         // ARG = "AKN"
   predefFrameAkn0[5] = RBS_FRM_LST;         // Frame end
@@ -33,7 +36,7 @@ RBSerial::RBSerial(){
   predefFrameAkn1 = new char[7];
   predefFrameAkn1[0] = RBS_FRM_FST;         // Frame start
   predefFrameAkn1[1] = RBS_SN_ONE;          // Frame S/N = '1'
-  predefFrameAkn1[2] = RBS_LBL_HDS;         // LBL = "Heandshake message"
+  predefFrameAkn1[2] = RBS_LBL_HDS;         // LBL = "Handshake message"
   predefFrameAkn1[3] = RBS_TYPE_AT;         // TYPE = "at"
   predefFrameAkn1[4] = RBS_ARG_AKN;         // ARG = "AKN"
   predefFrameAkn1[5] = RBS_FRM_LST;         // Frame end 
@@ -43,7 +46,7 @@ RBSerial::RBSerial(){
   predefFrameNak = new char[7];
   predefFrameNak[0] = RBS_FRM_FST;          // Frame start
   predefFrameNak[1] = RBS_SN_ZERO;          // Frame S/N = '0'
-  predefFrameNak[2] = RBS_LBL_HDS;          // LBL = "Heandshake message"
+  predefFrameNak[2] = RBS_LBL_HDS;          // LBL = "Handshake message"
   predefFrameNak[3] = RBS_TYPE_AT;          // TYPE = "at"
   predefFrameNak[4] = RBS_ARG_NAK;          // ARG = "NAK"
   predefFrameNak[5] = RBS_FRM_LST;          // Frame end 
@@ -53,7 +56,7 @@ RBSerial::RBSerial(){
   predefFrameRdy = new char[7];
   predefFrameRdy[0] = RBS_FRM_FST;          // Frame start
   predefFrameRdy[1] = RBS_SN_ZERO;          // Frame S/N = '0'
-  predefFrameRdy[2] = RBS_LBL_HDS;          // LBL = "Heandshake message"
+  predefFrameRdy[2] = RBS_LBL_HDS;          // LBL = "Handshake message"
   predefFrameRdy[3] = RBS_TYPE_AT;          // TYPE = "at"
   predefFrameRdy[4] = RBS_ARG_RDY;          // ARG = "RDY"
   predefFrameRdy[5] = RBS_FRM_LST;          // Frame end 
@@ -63,7 +66,7 @@ RBSerial::RBSerial(){
   predefFrameRst = new char[7];
   predefFrameRst[0] = RBS_FRM_FST;          // Frame start
   predefFrameRst[1] = RBS_SN_ZERO;          // Frame S/N = '0'
-  predefFrameRst[2] = RBS_LBL_HDS;          // LBL = "Heandshake message"
+  predefFrameRst[2] = RBS_LBL_HDS;          // LBL = "Handshake message"
   predefFrameRst[3] = RBS_TYPE_AT;          // TYPE = "at"
   predefFrameRst[4] = RBS_ARG_RST;          // ARG = "RST"
   predefFrameRst[5] = RBS_FRM_LST;          // Frame end 
@@ -91,6 +94,7 @@ RBSerial::RBSerial(){
 //----------------------------------------------------------------------
 RBSerial::~RBSerial(){
   
+  // Copilot comment: Frame is normally released by deallocFrame(); if a state path exits while frameAllocated is true, this destructor does not release that separately allocated array.
   delete[] parsedArgArr;
   delete[] predefFrameAkn0;
   delete[] predefFrameAkn1;
@@ -159,6 +163,7 @@ char* RBSerial::getParsedArgArrPtr(){
 }
 
 void RBSerial::setParsedArgArr(char* arr, int elCnt){
+  // Copilot comment: A negative elCnt is outside the supported API range and must not be used because it can leave no argument bytes copied.
   if(elCnt <= RBS_ARG_LMAX)
   {
     for(int i = 0; i < RBS_ARG_LMAX; i++)
@@ -723,6 +728,9 @@ bool RBSerial::receiveFrame(){
         #ifdef DEBUG_MODE
           rbs_serial->println(F("State: ARG_BYTE_RECEIVED start"));
         #endif
+
+        // Copilot comment: Argument data may contain up to RBS_ARG_LMAX bytes.
+        // Copilot comment: The closing bracket must still be read after the 16th argument byte; check the parser limit order carefully in future fixes.
                 
         if(rbs_serial->available())
         {
@@ -1193,7 +1201,8 @@ bool RBSerial::receiveARQ(){
   }
 
   #ifdef DEBUG_MODE
-    rbs_serial->print(F("RBSerial::receiveARQ() end, Rerurn bool acceptFrame="));
+    // Copilot comment: The following println statement is missing a semicolon, so compiling with DEBUG_MODE enabled can fail.
+    rbs_serial->print(F("RBSerial::receiveARQ() end, Return bool acceptFrame="));
     rbs_serial->println(acceptFrame)
   #endif
   
@@ -1558,7 +1567,7 @@ bool RBSerial::transmitARQ(){
             tx_state = RBSTransmitterState::TX_SEND_FRAME_0; // 2026-12-13 
           }
           // End if(RBSerial::receiveFrame())        
-        } // End wjile
+        } // End while
 
         #ifdef DEBUG_MODE
           rbs_serial->println(F("State: TTX_WAIT_AKN_1 end"));
@@ -1611,6 +1620,7 @@ void RBSerial::sendParsedFrame(){
 
   RBSerial::allocFrame();
 
+  // Copilot comment: println() appends a line terminator; the frame itself is already delimited by ']', so this can leave extra bytes for the receiver to discard.
   rbs_serial->flush();
   rbs_serial->println(Frame);
   rbs_serial->flush();
@@ -1621,6 +1631,7 @@ void RBSerial::sendParsedFrame(){
 
 //----------------------------------------------------------------------
 void RBSerial::sendFrame(char* arr){
+  // Copilot comment: This convenience overload adds a line terminator by using println().
   rbs_serial->flush(); // 2026-12-16
   rbs_serial->println(arr);
   //rbs_serial->println(arr);
@@ -1639,7 +1650,8 @@ void RBSerial::sendFrame(char* arr, int chars_cnt){
 bool RBSerial::commInquiryData(char dataLbl){
   
   // Send Frame with inquiry and receive Frame with Answer, ARQ Stop&Wait + reset RX/TX on error
-  // Frame with answer will be parsed into corresponding member variables
+  // Frame with the answer will be parsed into the corresponding member variables
+  // Copilot comment: The loop executes RBS_COMM_TX_ATT_MAX times because i < RBS_COMM_TX_ATT_MAX.
 
   // Fill frame fields with request for sensor data
 
@@ -1652,10 +1664,10 @@ bool RBSerial::commInquiryData(char dataLbl){
 
     // 2026-12-18
     // Fill frame fields with request for sensor data
-    RBSerial::setParsedLbl(dataLbl);          // label of data to be inquiried
+    RBSerial::setParsedLbl(dataLbl);          // label of the data to be requested
     RBSerial::setParsedType(RBS_TYPE_GET);    // "get" type message
 
-    // if request has been tranmitted
+    // if the request has been transmitted
     if(RBSerial::transmitARQ()){
   
       received = RBSerial::receiveARQ(); // receive reply

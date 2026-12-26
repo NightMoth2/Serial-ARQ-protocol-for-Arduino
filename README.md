@@ -1,5 +1,6 @@
 # Serial-ARQ-protocol-for-Arduino
 
+Copilot comment: This repository provides parallel Stop-and-Wait ARQ implementations for an Arduino and a RobotBASIC PC side. The comments below do not change protocol behavior.
 
 Refs:
 

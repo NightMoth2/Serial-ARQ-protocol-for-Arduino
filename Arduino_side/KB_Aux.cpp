@@ -6,6 +6,7 @@
 // - Limits: integer part must fit into unsigned long long when cast
 //           (very large doubles may overflow the cast).
 // - No <cmath> usage; simple NaN/Inf heuristics included.
+// Copilot comment: NaN and infinity handling returns portable textual representations, but finite values outside unsigned long long range can still exceed the implementation's documented limits.
 
 //#include <stddef.h> // for size_t
 
@@ -34,7 +35,7 @@ bool KB_dtoa(double value, char *buf, size_t buf_size, int precision)
         return true;
     }
 
-    // crude infinity detection (works for usual cases)
+    // Simple infinity detection (works for usual cases)
     if (value > 1e308) {
         const char *s = "inf";
         while (*s) {

@@ -14,9 +14,10 @@ Refs:
 #define KB_AUX_H
 #include <Arduino.h>
 
-#define KB_DTOA_MAX_PREC 18 // max precision for double (KB_dtoa())
+#define KB_DTOA_MAX_PREC 18 // Maximum precision for double values (KB_dtoa())
 
-bool KB_dtoa(double value, char *buf, size_t buf_size, int precision);  // dtoa for arduino
+// Copilot comment: This helper is not a general-purpose floating-point formatter: it has constrained integer-size and buffer behavior and should be used within those limits.
+bool KB_dtoa(double value, char *buf, size_t buf_size, int precision);  // Double-to-ASCII conversion for Arduino
 
 
 #endif

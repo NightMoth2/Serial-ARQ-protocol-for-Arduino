@@ -1,19 +1,19 @@
 /*
 
 Version 2.2 2026-12-13
-- Fixed transmitARQ(): TX_WAIT_AKN_0 and TX_WAIT_AKN_1 states next state added if not any frame received
-- Added sendFrame(char* arr, int chars_cnt) to send array using Serial.write() method
+- Fixed transmitARQ(): Added the next state in TX_WAIT_AKN_0 and TX_WAIT_AKN_1 when no frame is received
+- Added sendFrame(char* arr, int chars_cnt) to send an array using the Serial.write() method
 - Added flag frameAllocated
-- Added member frameCharsCnt - to track actual length of allocated frame 
+- Added member frameCharsCnt to track the actual length of the allocated frame
 - Added overloads for method commSendParsedFrame()
 - Removed method commSendCommand()
 
 Version 2.1 2026-10-08
  - transmitRdy() added
    This function is to send READY confirmation:
-   It means that receiver in not busy and ready to receive new data or command
-   (Not the same as RBS ARQ protocol AKN.
-   AKN only confirms receiving of frame, but doesnt confirm that receiver is ready)
+   It means that the receiver is not busy and is ready to receive new data or a command.
+   (This is not the same as the RBS ARQ acknowledgment.
+   An acknowledgment only confirms receiving a frame, but does not confirm that the receiver is ready.)
 
 
 Version 2.0 2026-05-11 finished 2026-05-26
@@ -65,7 +65,7 @@ RX: Wait frame with s/n = '0'.
 
 3 ERROR HANDLING
 ----------------
-If no correct handhske messages or no frames with expected s/n received for a long time (or after many attempts) - "rst" handshake message will be sent automatically
+If no correct handshake messages or no frames with the expected sequence number are received for a long time (or after many attempts), the "RST" handshake message is sent automatically.
 and communication protocol sequense numbers will be reset
 
 Below "high"-level methods implements this type error handling
@@ -81,7 +81,7 @@ They only implements "akn" and sequence number checks
     bool transmitARQ();             // send Frame according to Stop and Wait ARQ protocol: send Frame(0) and wait for AKN(1), send Frame(1) and wait for AKN(0) and so on
 
 
-4 INCOMING/OUTCOMING SATA
+4 INCOMING/OUTGOING DATA
 -------------------------
 4.1 Incoming data
 Incoming frame can be received by polling using "high"-level method
@@ -109,8 +109,8 @@ numeric values from parsedArgArr char array can be retrieved using these methods
     double argArrToDbl();                       // convert char array "parsedArgArr" to double
     unsigned long argArrToULong();              // convert char array "parsedArgArr" to unsigned long
 
-4.2 Outcoming data
-Outcoming data frame will be constructed from same fields/member variables:
+4.2 Outgoing data
+An outgoing data frame will be constructed from the same fields/member variables:
     char parsedSn;                // parsed sequence number (it will be updated automatically according to protocol-tun logic)
     char parsedLbl;               // parsed data/command label
     char parsedType;              // parsed message type
@@ -124,8 +124,8 @@ Or data frame fields can be updated by setters first, and then frame will be con
     void setParsedType(char cmdType);
     void setParsedArgArr(char* arr, int elCnt);
     void setParsedArgArr(char argChar);
-numeric values can be loaded into parsedArgArr char arrey using these methods:
-    void intToArgArr(int val);                  // convert int to char aarray "parsedArgArr" 
+Numeric values can be loaded into the parsedArgArr character array using these methods:
+    void intToArgArr(int val);                  // convert int to character array "parsedArgArr"
     void dblToArgArr(double val);               // convert double to char array "parsedArgArr"
     void ulongToArgArr(unsigned long val);      // convert unsigned long to char array "parsedArgArr"
 "Basic" ARQ method to transmit    
@@ -149,9 +149,9 @@ Refs:
 //#define DEBUG_MODE
 #define DOUBLE_AKN    // Send AKN twice
 
-#define RBS_SER_TIMEOUT    10           // ms, used in receiveFrame() to wait for serial data, calculated according to bour rate. for 115200 boud rate default is 20
-                                        // (21 byte frame = 168bits, boud rate 115200bits/s, 168/115200 ~= 1.5ms, enough)
-#define RBS_RESP_WAIT_TIME 500         // 100 default, ms, used in receiveARQ() AND transmitARQ(), max time to wait for AKN responce, default 100
+#define RBS_SER_TIMEOUT    10           // ms, used in receiveFrame() to wait for serial data, calculated according to the baud rate. For 115200 baud, the default is 20
+                                        // (A 21-byte frame is 168 bits; at 115200 bits/s, 168/115200 ~= 1.5 ms, which is enough.)
+#define RBS_RESP_WAIT_TIME 500         // 100 ms by default; used in receiveARQ() and transmitARQ() as the maximum acknowledgment response wait time
 #define RBS_ARQ_ATT_MAX     5           // Used in transmitARQ(), number of attempts to send Frame to receiving aknowlegment
 #define RBS_COMM_TX_ATT_MAX    20     // 100 default, Used in commSendParsedFrame() and commSendCommand(), how many times to call transmitARQ() before reset communication if not success
 #define RBS_COMM_RX_ATT_MAX    100      // 500 default, Used in commReceive(), how many times to call receiveARQ() before reset communication if not success
@@ -162,16 +162,16 @@ Refs:
 #define RBS_FRM_LST       ']'           // 0x5D "]" Closing bracket
 #define RBS_TYPE_GET      '?'           // 0x3F "?" request for value
 #define RBS_TYPE_SET      '='           // 0x3D "=" set value
-#define RBS_TYPE_AT       '@'           // 0x3D "=" set value
+#define RBS_TYPE_AT       '@'           // 0x40 "@" report value
 #define RBS_LBL_HDS       '#'           // Handshake message message
 #define RBS_SN_ZERO       '0'           // Frame serial number '0'
 #define RBS_SN_ONE        '1'           // Frame serial number '1'
-#define RBS_ARG_AKN       '+'           // argument "AKN" for Hendshake labeled message
-#define RBS_ARG_NAK       '-'           // argument "NAK" for Hendshake labeled message
-#define RBS_ARG_RDY       '>'           // argument "RDY" for Hendshake labeled message
-#define RBS_ARG_RST       '!'           // argument "RST" for Hendshake labeled message
+#define RBS_ARG_AKN       '+'           // argument "AKN" for a handshake-labeled message
+#define RBS_ARG_NAK       '-'           // argument "NAK" for a handshake-labeled message
+#define RBS_ARG_RDY       '>'           // argument "RDY" for a handshake-labeled message
+#define RBS_ARG_RST       '!'           // argument "RST" for a handshake-labeled message
 
-#define RBS_DBL_PREC       4            // precision for double type when conwert to string
+#define RBS_DBL_PREC       4            // Precision for converting the double type to a string
 
 // Parser state machine states
 enum class RBSParserState{
@@ -283,7 +283,7 @@ class RBSerial
     void setParsedArgArr(char argChar);
   
     // Core
-    bool receiveFrame();            // receive Frame via serial (byte by byte), parse it using FSM, save data into correspinding "parsedXXX" members
+    bool receiveFrame();            // receive a frame via serial, byte by byte, parse it using the FSM, and save data in the corresponding "parsedXXX" members
     void sendParsedFrame();         // allocate and create Frame from data stored in "parsedXXX" members, send it via serial, deallocate frame
     void sendFrame(char* arr);      // send char array via serial (char array supposed to be correctly formed Frame)
     void sendFrame(char* arr, int chars_cnt);  //2026-12-17
@@ -313,7 +313,7 @@ class RBSerial
     bool commReceive();                                             // For master/slave: Receive frame, reset both parties RX/TX if long time no incoming frames 
 
     // Char array input/retreaving
-    void intToArgArr(int val);                  // convert int to char aarray "parsedArgArr" 
+    void intToArgArr(int val);                  // convert int to character array "parsedArgArr"
     void dblToArgArr(double val);               // convert double to char array "parsedArgArr"
     void ulongToArgArr(unsigned long val);      // convert unsigned long to char array "parsedArgArr"
     int argArrToInt();                          // convert char array "parsedArgArr" to int
@@ -332,7 +332,7 @@ class RBSerial
     // Aux
     void resetRX();                 // Reset receiver
     void resetTX();                 // Reset transmitter
-    void sendRST();                 // Send heandshake message to partner with command to resent its RX and TX
+    void sendRST();                 // Send a handshake message to the peer with a command to reset its RX and TX states
     void resetComm();               // reset RX and TX on both sides
     
     void clearArgArr();                         // set all chars = '/0' in the "parsedArgArr" array

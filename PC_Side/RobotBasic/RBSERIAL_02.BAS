@@ -5,18 +5,21 @@
 // - Overloaded RBS_commTransmitParsedFrame() added
 // - RBS_commSendCommand() removed
 //
-//Version 2.1 2026-10-08
+// Copilot comment: This RobotBASIC implementation mirrors the Arduino parser and state machines.
+// Copilot comment: The annotations below identify known logic risks without modifying RobotBASIC behavior.
+//
+// Version 2.1 2026-10-08
 // - RBS_transmitRdy() added
 //
-//   This function is to send READY confirmation:
-//   It means that receiver in not busy and ready to receive new data or command
-//   (Not the same as RBS ARQ protocol AKN.
-//   AKN only confirms receiving of frame, but doesnt confirm that receiver is ready)
+//   This function sends a READY confirmation.
+//   It means that the receiver is not busy and is ready to receive new data or a command.
+//   (This is not the same as an RBS ARQ acknowledgment.
+//   An acknowledgment only confirms receiving a frame, but does not confirm that the receiver is ready.)
 //==============================================================================================
 Init_lib_RBS:
 
 // Sub to keep all related variables in separate file
-// RBS_INIT must be called in main programm
+// RBS_INIT must be called in the main program
 
 // Communication protocol related parameters
 // Must be in accordance with same parameters programmed into MCU
@@ -25,11 +28,12 @@ Init_lib_RBS:
 //******************
 RBS_DOUBLE_AKN = true       // Send AKN twice
 
-RBS_RESP_WAIT_TIME = 500     // ms, default max wait time for responce  100 default
-RBS_SER_TIMEOUT = 10           // ms to wait for serial data            20 default
+RBS_RESP_WAIT_TIME = 500     // milliseconds; default maximum wait time for a response is 100 milliseconds
+RBS_SER_TIMEOUT = 10           // milliseconds to wait for serial data; 20 milliseconds is the old default
 RBS_ARQ_ATT_MAX = 5            // Attempts to send frame
 RBS_COMM_TX_ATT_MAX = 20       // 100 default
 RBS_COMM_RX_ATT_MAX = 100       // 100 default
+// Copilot comment: Confirm that RobotBASIC Timer() uses the same unit as RBS_RESP_WAIT_TIME; if Timer() is in a different unit, receive and transmit timeout comparisons will not match the documented milliseconds.
 
 RBS_ARG_LMAX = 16               // max number of bytes for received value 
 RBS_FRM_SIZEMIN = 5             // min size of packet
@@ -39,16 +43,16 @@ RBS_FRM_LST = "]"               // 0x5D "]" Closing bracket
 
 RBS_TYPE_GET = "?"              // 0x3F "?" request for value
 RBS_TYPE_SET = "="              // 0x3D "=" set value
-RBS_TYPE_AT = "@"               // 0x3D "=" set value
+RBS_TYPE_AT = "@"               // 0x40 "@" report value
 RBS_LBL_HDS = "#"          // Handshake message
 RBS_SN_ZERO = "0"
 RBS_SN_ONE = "1"
-RBS_ARG_AKN = "+"          // Argument for robot - exec motor programm
-RBS_ARG_NAK = "-"          // Argument for robot - go forward
-RBS_ARG_RDY = ">"          // Argument for robot - go forward
-RBS_ARG_RST = "!"          // Argument for robot - go forward
+RBS_ARG_AKN = "+"          // ACKNOWLEDGMENT handshake argument
+RBS_ARG_NAK = "-"          // NEGATIVE acknowledgment handshake argument
+RBS_ARG_RDY = ">"          // READY handshake argument
+RBS_ARG_RST = "!"          // RESET handshake argument
 
-RBS_DBL_PREC = 2            // precision for double type when conwert to string
+RBS_DBL_PREC = 2            // Precision for converting the double type to a string
 
 // Parser FSM states
 RBS_PARS_FRM_NOT_RECEIVED = 0
@@ -86,7 +90,7 @@ RBS_FSM_TX_WAIT_AKN_1 = 7
 // Parser related variables
 RBS_parser_state = RBS_PARS_FRM_NOT_STARTED     // Parser FSM initial state
 RBS_frame_received = false      // does  packet received
-RBS_incoming_byte = ""          // last receivet byte
+RBS_incoming_byte = ""          // last received byte
 RBS_parsed_sn = ""              // parsed sequence number
 RBS_parsed_lbl = ""            // parsed command label
 RBS_parsed_type = ""           // parsed command type
@@ -213,6 +217,8 @@ Sub RBS_receiveFrame()
                _RBS_incoming_byte = incoming_byte
                _RBS_RAW_IN = ToString(_RBS_RAW_IN) + ToString(_RBS_incoming_byte)
                
+               // Copilot comment: This condition compares against RBS_FRM_FST twice.
+               // Copilot comment: The closing-bracket check appears intended to use RBS_FRM_LST; the parser should reject '[' or ']' as the label.
                if _RBS_incoming_byte == _RBS_FRM_FST || _RBS_incoming_byte == _RBS_FRM_FST
                   _RBS_parser_state = _RBS_PARS_FRM_NOT_STARTED
                else
@@ -325,7 +331,8 @@ Sub RBS_receiveFrame()
             
             CheckSerBuffer num_of_bytes
             if num_of_bytes > 0
-                          
+                // Copilot comment: The limit check occurs before reading the next byte.
+                // Copilot comment: As written, this can reject a valid closing bracket after the maximum argument length; the closing bracket must be handled before applying the argument-byte limit.
                 if _RBS_curr_arg_idx > _RBS_ARG_LMAX
                     _RBS_parser_state = _RBS_PARS_FRM_NOT_STARTED
                 else
@@ -749,8 +756,9 @@ Return  _RBS_tx_confirmed
 Sub RBS_commInquiryData(dataLbl)
 
    Call LOG_write("RBS_commInquiryData()")
+  // Copilot comment: RobotBASIC's inclusive For range may execute RBS_COMM_TX_ATT_MAX + 1 iterations; this differs from the Arduino implementation's i < RBS_COMM_TX_ATT_MAX loop.
   // Fill frame fields with request for sensor data
-  _RBS_parsed_lbl = dataLbl                     // label of data to be inquiried
+  _RBS_parsed_lbl = dataLbl                     // label of the data to be requested
   _RBS_parsed_type = _RBS_TYPE_GET              // "get" type message
   
   received = false
@@ -761,7 +769,7 @@ Sub RBS_commInquiryData(dataLbl)
 
     Call RBS_transmitARQ()
 
-    // if request has been tranmitted
+    // if the request has been transmitted
     if RBS_transmitARQ__Result == true
     
       Call RBS_receiveARQ()
@@ -848,7 +856,7 @@ Sub RBS_commReceive()
   received = false
 
   if _RBS_rx_not_received_cnt > _RBS_COMM_RX_ATT_MAX
-    Call LOG_write("RBS_commReceive() Unable to receive frame, reseting comm")
+    Call LOG_write("RBS_commReceive() Unable to receive frame, resetting communication")
     _RBS_rx_not_received_cnt = 0    // Reset counter    
     Call RBS_resetComm()            // Reset comm on both sides     
   endif
@@ -937,7 +945,7 @@ Sub RBS_resetTX()
     _RBS_tx_att_cnt = 0                 // counter for transmission attempts   
     
     // Try 2026-07-31
-    // Update outcoming frame
+    // Update the outgoing frame
     //_RBS_parsed_sn = _RBS_SN_ZERO
     //Call RBS_makeFrame()
     //Call RBS_sendParsedFrame()
